@@ -42,46 +42,30 @@
 
     <!--列表-->
     <el-table :data="resultData" highlight-current-row  border v-loading="listLoading" style="width: 100%;" :height="tableHeight"
-              :header-cell-style="this.Global.headerCellStyle" :cell-style="this.Global.cellStyle">
+              :header-cell-style="this.Global.headerCellStyle" :cell-style="this.Global.cellStyle" :default-sort="defaultSort">
       <el-table-column type="index" width="50"  label="序号"  header-align="center"  align="center">
       </el-table-column>
-      <el-table-column prop="Brandname" label="品牌"  min-width="80" show-overflow-tooltip  header-align="center"   align="center">
-      </el-table-column>
-      <el-table-column prop="Producttypesname" label="产品类别"  min-width="100" show-overflow-tooltip  header-align="center"   align="center">
-      </el-table-column>
-      <el-table-column prop="Productname" label="产品名称" min-width="150" show-overflow-tooltip  header-align="center">
-        <!--<template slot-scope="scope">-->
-          <!--<span style="color:#409EFF;">{{ scope.row.Productname }}</span>-->
-        <!--</template>-->
-      </el-table-column>
-      <el-table-column prop="Barcode" label="条形码" min-width="100" show-overflow-tooltip  header-align="center"  align="center">
-      </el-table-column>
-      <el-table-column prop="Productcode" label="产品编号" min-width="100" show-overflow-tooltip  header-align="center"  align="center">
-      </el-table-column>
-      <el-table-column prop="Rcname" label="单位" min-width="50" show-overflow-tooltip  header-align="center"   align="center">
-      </el-table-column>
-      <el-table-column prop="Retailprice" label="产品售价/元" min-width="90" show-overflow-tooltip  header-align="center"   align="center">
-        <template slot-scope="scope">
-          {{ scope.row.Retailprice | money(2) }}
+      <!-- 动态渲染表格列 -->
+      <el-table-column
+        v-for="column in tableColumns"
+        :key="column.prop"
+        :prop="column.prop"
+        :label="column.label"
+        :width="column.width"
+        :min-width="column.width"
+        :visible="column.visible"
+        show-overflow-tooltip
+        header-align="center"
+        align="center">
+        <!-- 特殊字段的模板 -->
+        <template slot-scope="scope" v-if="column.prop === 'Retailprice' || column.prop === 'Tradeprice'">
+          {{ scope.row[column.prop] | money(2) }}
         </template>
-      </el-table-column>
-      <el-table-column prop="Tradeprice" label="供货价/元" min-width="80" show-overflow-tooltip  header-align="center"   align="center">
-        <template slot-scope="scope">
-          {{ scope.row.Tradeprice | money(2) }}
-        </template>
-      </el-table-column>
-      <el-table-column prop="Ispecial" label="特价" min-width="50" show-overflow-tooltip  header-align="center"  align="center">
-        <template slot-scope="scope">
+        <template slot-scope="scope" v-else-if="column.prop === 'Ispecial'">
           <div v-if="scope.row.Ispecial=='Y'">是</div>
           <div v-else>否</div>
         </template>
       </el-table-column>
-      <el-table-column prop="Productparms" label="规格参数" min-width="100" show-overflow-tooltip  header-align="center">
-      </el-table-column>
-      <!--<el-table-column prop="Component" label="库存数量" min-width="70" show-overflow-tooltip  header-align="center"   align="center">-->
-      <!--</el-table-column>-->
-      <!--<el-table-column prop="Component" label="累计销售" min-width="70" show-overflow-tooltip  header-align="center"   align="center">-->
-      <!--</el-table-column>-->
       <el-table-column label="操作" width="150"  align="center">
         <template slot-scope="scope">
           <div v-if="pageButtonType===1">
@@ -296,6 +280,21 @@
         productTypeList:[],
         brandTypeList:[],
         meterUnitList:[],
+        // 表格列配置
+        tableColumns: [
+            { prop: 'Brandname', label: '品牌', width: 100, visible: true },
+            { prop: 'Producttypesname', label: '产品类别', width: 120, visible: true },
+            { prop: 'Productname', label: '产品名称', width: 150, visible: true },
+            { prop: 'Barcode', label: '条形码', width: 120, visible: true },
+            { prop: 'Productcode', label: '产品编号', width: 120, visible: true },
+            { prop: 'Rcname', label: '单位', width: 80, visible: true },
+            { prop: 'Retailprice', label: '产品售价/元', width: 120, visible: true },
+            { prop: 'Tradeprice', label: '供货价/元', width: 120, visible: true },
+            { prop: 'Ispecial', label: '特价', width: 80, visible: true },
+            { prop: 'Productparms', label: '规格参数', width: 150, visible: true }
+        ],
+        // 默认排序
+        defaultSort: { prop: '', order: '' }
       }
     },
     methods:{
@@ -469,6 +468,41 @@
         this.$refs['editForm'].resetFields();
         this.editFormVisible = false;
       },
+      // 加载个人偏好设置
+      loadPreferenceSettings:function(){
+        const user = JSON.parse(sessionStorage.getItem('twfxuser'));
+        if (!user) return;
+        
+        const key = `preference_${user.checkName}_productList`;
+        const settings = JSON.parse(localStorage.getItem(key));
+        
+        if (settings) {
+          // 更新显示字段
+          if (settings.columns) {
+            this.tableColumns.forEach(col => {
+              col.visible = settings.columns.includes(col.prop);
+            });
+          }
+          
+          // 更新列宽
+          if (settings.columnWidths) {
+            this.tableColumns.forEach(col => {
+              const savedCol = settings.columnWidths.find(c => c.prop === col.prop);
+              if (savedCol) {
+                col.width = savedCol.width;
+              }
+            });
+          }
+          
+          // 更新默认排序
+          if (settings.defaultSort) {
+            this.defaultSort = settings.defaultSort;
+          }
+        }
+      },
+    },
+    created(){
+      this.loadPreferenceSettings();
     },
     mounted(){
       this.f_Search();

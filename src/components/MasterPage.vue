@@ -35,6 +35,9 @@
             <el-dropdown-item @click.native="f_Set">
               <i class="fa fa-cog" aria-hidden="true"></i>&nbsp;&nbsp;个人信息
             </el-dropdown-item>
+            <el-dropdown-item @click.native="f_Preference">
+              <i class="fa fa-sliders" aria-hidden="true"></i>&nbsp;&nbsp;个人偏好设置
+            </el-dropdown-item>
             <el-dropdown-item divided @click.native="logout">
               <span style="color: #E6A23C;"><i class="fa fa-sign-out" aria-hidden="true"></i></span>&nbsp;&nbsp;退出登录
             </el-dropdown-item>
@@ -126,6 +129,10 @@
       <div slot="title" style="font-size: 14px; font-weight: bold; color: #606266;" >
         <i class="fa fa-th-large" aria-hidden="true" style="margin-right: 10px;"></i>个人信息
       </div>
+    </el-dialog>
+    
+    <!--个人偏好设置-->
+    <preference-setting ref="preferenceSetting"></preference-setting>
       <el-card class="box-card" style="margin:-10px 0px -25px 0px; border:#DCDFE6 1px solid; ">
         <el-form :model="editInfoForm" label-width="140px" :rules="editInfoFormRules" ref="editInfoForm" border>
           <el-form-item label="真实姓名" prop="Usertruename" :inline-message="true">
@@ -240,6 +247,14 @@
       //修改密码
       f_UpPwd:function(){
         this.editFormVisible=true;
+      },
+      //个人信息
+      f_Set:function(){
+        this.editFormInfoVisible=true;
+      },
+      //个人偏好设置
+      f_Preference:function(){
+        this.$refs.preferenceSetting.open();
       },
       //修改密码提交事件
       f_EditSubmit: function () {
